@@ -49,6 +49,7 @@
             <artifactId>spring-boot-starter-batch-test</artifactId>
             <scope>test</scope>
         </dependency>
+<!--        Added to be able to access H2 console and understand metadata tables-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
