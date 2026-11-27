@@ -1,4 +1,4 @@
-package com.example.learnbatch.taskletprocessing.config;
+package com.example.learnbatch.taskletprocessing;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
