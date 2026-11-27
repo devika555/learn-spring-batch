@@ -1,5 +1,6 @@
 # Daily logs
 
+# WEEK 1
 ## Day 1: 24/11/26
 ### Understand what is the bare minimum needed to run a Spring batch job.
     - Maven Dependencies
@@ -22,6 +23,5 @@
 ### Run Multiple jobs using qualifiers and property tags
     - Add qualifiers to avoid conflicts when choosing the apt bean
     - Add runtime env property to specify which job to run
-
 
 
