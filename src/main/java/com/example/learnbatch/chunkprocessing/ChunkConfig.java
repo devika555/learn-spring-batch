@@ -27,6 +27,12 @@ public class ChunkConfig {
         return new ListItemReader<>(Arrays.asList(person1, person2));
     }
 
+//    @Bean
+//    public JsonItemReader<Person> jsonItemReader() {
+//        return new JsonItemReaderBuilder<Person>().build();
+//    }
+
+
     @Bean
     public ListItemWriter<Person> itemWriter() {
         System.out.println("Returning new Item writer");
