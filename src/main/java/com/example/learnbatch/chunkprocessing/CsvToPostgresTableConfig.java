@@ -16,8 +16,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.dao.PessimisticLockingFailureException;
 
 import javax.sql.DataSource;
+import java.time.Duration;
 
 @Configuration
 public class CsvToPostgresTableConfig {
@@ -52,10 +55,22 @@ public class CsvToPostgresTableConfig {
                             ItemReader<PersonName> itemReader,
                             PersonItemProcessor personItemProcessor,
                             JdbcBatchItemWriter<PersonName> itemWriter) throws Exception {
-        return new StepBuilder("step", jobRepository).<PersonName, PersonName>chunk(1)
+
+        RetryPolicy retryPolicy = RetryPolicy.builder()
+                .maxRetries(4)
+                .delay(Duration.ofSeconds(1))      // Initial wait before 1st retry (1s)
+                .multiplier(2.0)                   // Doubles the delay on each subsequent attempt (1s -> 2s -> 4s -> 8s)
+                .maxDelay(Duration.ofSeconds(10))  // Caps the maximum wait time between retries
+                .jitter(Duration.ofMillis(200))    // Optional: adds random variance to prevent thundering herd
+                .includes(PessimisticLockingFailureException.class)
+                .build();
+
+        return new StepBuilder("csvToDbStep", jobRepository).<PersonName, PersonName>chunk(1)
                 .reader(itemReader)
                 .processor(personItemProcessor)
                 .writer(itemWriter)
+                .faultTolerant()
+                .retryPolicy(retryPolicy)
                 .build();
     }
 
