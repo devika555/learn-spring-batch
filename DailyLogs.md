@@ -49,3 +49,10 @@
 
 ## Day 5: 4/12/26
 ### Added validator policy
+
+# Week 3
+
+## Day 1: 7/12/26
+### Understand different status and how to use them
+- Batch vs exit status and how it applies to Job and step executions.
+- Difference between them and when to use one over other.

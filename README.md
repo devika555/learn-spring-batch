@@ -121,4 +121,13 @@ Messaging & Routing Writers
 - **Execution Listeners.** Using StepExecutionListener or JobExecutionListener, you can intercept failures to clean up temporary files, release locks, or send failure notifications.
 - **Conditional Step Flows.** Within a job definition, you can route execution based on exit statuses (e.g., .on("FAILED").to(recoveryStep())), allowing a fallback step to run automatically when a primary step fails
 
+# Exit status handling 
+# Batch vs exit status in Job and step executions
+
+## 1. Batch are fixed enum that define whether a job could be restarted.
+   ###   Common batch status:  STARTING, STARTED, STOPPING, STOPPED, FAILED, COMPLETED, ABANDONED, UNKNOWN
+## 2. Exit status helps with conditional routing between steps and an extensible class allowing custom status definitions. 
+   ### Common exit status: EXECUTING, COMPLETED, NOOP, FAILED, STOPPED, UNKNOWN, or any custom string
+
+# Multistep execution
 
