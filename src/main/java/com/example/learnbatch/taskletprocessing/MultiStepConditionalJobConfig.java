@@ -2,6 +2,7 @@ package com.example.learnbatch.taskletprocessing;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.job.flow.JobExecutionDecider;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
@@ -22,13 +23,19 @@ public class MultiStepConditionalJobConfig {
         return new JobBuilder("deliverPackageJob1", jobRepository)
                 .start(pickPackage)
                 .next(driveToAddress)
-                .on("FAILED")
-                .to(customerAbsent)
-                .from(driveToAddress)
-                .on("*")
+                .next(packageDeliveryDecider())
+                .on("PRESENT")
                 .to(customerPresent)
+                .from(packageDeliveryDecider())
+                .on("ABSENT")
+                .to(customerAbsent)
                 .end()
                 .build();
+    }
+
+    @Bean
+    public JobExecutionDecider packageDeliveryDecider() {
+        return new DeliveryDecider();
     }
 
     @Bean
@@ -48,10 +55,6 @@ public class MultiStepConditionalJobConfig {
         return new StepBuilder(jobRepository).tasklet((contribution, context) -> {
             String address = context.getStepContext().getJobParameters().get("address").toString();
             System.out.println("The item was picked up and being delivered to" + address);
-            Boolean isPresent = Boolean.parseBoolean(context.getStepContext().getJobParameters().get("isPresent").toString());
-            if(!isPresent) {
-                throw new RuntimeException("Customer failed to answer the door");
-            }
             return RepeatStatus.FINISHED;
         }).build();
     }
