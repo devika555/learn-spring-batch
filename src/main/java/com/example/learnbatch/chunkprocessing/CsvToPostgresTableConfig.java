@@ -51,6 +51,7 @@ public class CsvToPostgresTableConfig {
     }
 
     @Bean(name = "csvToDbStep")
+    @Qualifier("csvToDbStep")
     public Step csvToDbStep(JobRepository jobRepository,
                             ItemReader<PersonName> itemReader,
                             PersonItemProcessor personItemProcessor,
