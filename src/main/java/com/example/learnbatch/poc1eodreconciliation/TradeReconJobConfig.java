@@ -5,9 +5,11 @@ import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
-import org.springframework.batch.infrastructure.item.ItemProcessor;
 import org.springframework.batch.infrastructure.item.database.JdbcBatchItemWriter;
-import org.springframework.batch.infrastructure.item.file.FlatFileItemReader;
+import org.springframework.batch.infrastructure.item.file.FlatFileParseException;
+import org.springframework.batch.infrastructure.item.support.CompositeItemProcessor;
+import org.springframework.batch.infrastructure.item.validator.BeanValidatingItemProcessor;
+import org.springframework.batch.infrastructure.item.validator.ValidationException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -48,13 +50,18 @@ public class TradeReconJobConfig {
     @Qualifier("reconStep")
     public Step reconStep(JobRepository jobRepository,
                           PlatformTransactionManager transactionManager,
-                          @Qualifier("partitionedTradeReader") FlatFileItemReader<RawTradeDto> tradeReader,
+                          ByteRangeLineReader tradeReader,
                           @Qualifier("reconWriter") JdbcBatchItemWriter<ReconResult> reconWriter,
-                          ItemProcessor<RawTradeDto, ReconResult> itemProcessor) {
+                          CompositeItemProcessor<RawTradeDto, ReconResult> itemProcessor,
+                          RejectLogListener rejectLogListener) {
         return new StepBuilder("reconStep", jobRepository)
                 .<RawTradeDto, ReconResult>chunk(10) // Commits every 10 records
                 .transactionManager(transactionManager)
                 .reader(tradeReader)
+                .faultTolerant()
+                .skip(FlatFileParseException.class, TradeParseException.class, ValidationException.class)
+                .skipLimit(200)
+                .listener(rejectLogListener)
                 .writer(reconWriter)
                 .processor(itemProcessor)
                 .build();
@@ -76,6 +83,22 @@ public class TradeReconJobConfig {
 
         File file = new File(resource.toURI());
         return new ByteRangePartitioner(file);
+    }
+
+    @Bean
+    public BeanValidatingItemProcessor<RawTradeDto> validatingProcessor() throws Exception {
+        BeanValidatingItemProcessor<RawTradeDto> p = new BeanValidatingItemProcessor<>();
+        p.setFilter(false);          // true: invalid items are dropped (null); false: throws ValidationException
+        p.afterPropertiesSet();     // needed if the bean is created manually; harmless otherwise
+        return p;
+    }
+
+    @Bean
+    public CompositeItemProcessor<RawTradeDto, ReconResult> compositeProcessor(
+            BeanValidatingItemProcessor<RawTradeDto> validatingProcessor,
+            ReconProcessor reconProcessor) {
+
+        return new CompositeItemProcessor<>(validatingProcessor, reconProcessor);
     }
 }
 

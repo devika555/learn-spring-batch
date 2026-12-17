@@ -24,7 +24,7 @@ public class ReconWriterConfig {
                 :reconDate,
                 :externalAmount,
                 :processedAt
-            )
+            ) ON CONFLICT (trade_id, recon_date) DO NOTHING
             """;
 
     @Bean
@@ -40,7 +40,7 @@ public class ReconWriterConfig {
                         .addValue("processedAt", item.processedAt() == null
                                 ? null
                                 : Timestamp.from(item.processedAt())))
-                .assertUpdates(true)
+                .assertUpdates(false)
                 .build();
     }
 }
